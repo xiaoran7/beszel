@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Bug Fixes
 
+- **修复 CI `VulnCheck` 门禁失败（`govulncheck` 命中 GO-2026-6860 / GO-2026-6866）**:
+  - 症状：GitHub Actions 工作流 `VulnCheck` 在 `govulncheck -show verbose ./...` 步骤退出码 3，门禁红灯。
+  - 根因：`golang.org/x/net@v0.61.0` 的 `html` 包存在两处已修复漏洞——GO-2026-6860（合并文本节点时的二次复杂度，可被构造 HTML 触发拒绝服务）与 GO-2026-6866（渲染原始文本时未检查全部祖先命名空间转换）。二者均在 `golang.org/x/net@v0.62.0` 修复。本仓库经 `internal/alerts` 的邮件发送链路 `mailer.SMTPClient.Send` 间接调用 `html.Parse`，因此非纯模块级告警。
+  - 修复：`go get golang.org/x/net@v0.62.0`，`go mod tidy` 同步 `go.sum`。
+  - 验证：`govulncheck ./...` 退出码 0，`Your code is affected by 0 vulnerabilities`；`go test ./...` 全绿（需先构建前端 `internal/site/dist`，该目录在 `.gitignore` 中，缺失会让 `go:embed all:dist` 报 `[setup failed]`，属既有前置条件而非本次改动引入）。
+  - 遗留：`GO-2026-5932`（`golang.org/x/crypto/openpgp` 设计上不安全且无修复版本）仍出现在 Module Results 中，但 `go mod why golang.org/x/crypto/openpgp` 显示主模块并不需要该包、代码未调用，属传递依赖噪音，不阻塞门禁。
+
 - **修复图表坐标轴正常但曲线完全不显示（数据时间落后时整条线被裁掉）**:
   - 症状：系统页 CPU / 内存 / 根使用 / 带宽 / 根 I/O / 系统负载 等图表渲染出坐标轴、网格线和 Y 轴刻度（刻度值由数据算出，如 `32%/24%/16%/8%/0%`），但没有任何曲线；Docker 图表不受影响。
   - 根因：`internal/site/src/components/ui/chart.tsx` 的 `createXAxisData()` 把 X 轴窗口右边界写死为 `Date.now() + 500`，配合 `allowDataOverflow`，一旦最新数据点时间落后浏览器墙上时钟超过一个窗口长度（agent 上报延迟、实时订阅断开、客户端时钟偏差），所有点都被裁剪到绘图区外。X 轴与网格由 domain 直接绘制、Y 轴 domain 由数据算出，因此轴和刻度照常显示，只有曲线消失。`xAxis()` 虽然算出了 `axisEndTime`，却没有传给 `createXAxisData()`，该值实际未生效。
