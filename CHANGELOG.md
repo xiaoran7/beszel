@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 ### Bug Fixes
 
+- **修复 Gitea Actions 每日定时 `Issue and PR Maintenance` 因缺 rate_limit API 报错 404 红灯**:
+  - 症状：Gitea 定时工作流在 `Lock Inactive Issues` 步骤报错 `Failed to check rate limit: 404 page not found`，退出码 1，每天生成失败记录（Run #478、#497）。
+  - 根因：`klaasnicolaas/action-inactivity-lock@v2.0.1` 强依赖 GitHub 原生 `/rate_limit` API，而 Gitea Actions 注入的 API 端点无此接口；且 Gitea 私有镜像仓库中无 Issue 自动化锁定需求。
+  - 修复：在 `.github/workflows/inactivity-actions.yml` 的 `lock-inactive` 与 `close-stale` 作业增加 `if: github.server_url == 'https://github.com'` 环境门禁，并在锁定步骤补充 `continue-on-error: true` 防御。
+  - 验证：Gitea Actions 定时调度时自动跳过，推送触发 `VulnCheck` 门禁通过。
+
 - **修复 CI `VulnCheck` 门禁失败（`govulncheck` 命中 GO-2026-6860 / GO-2026-6866）**:
   - 症状：GitHub Actions 工作流 `VulnCheck` 在 `govulncheck -show verbose ./...` 步骤退出码 3，门禁红灯。
   - 根因：`golang.org/x/net@v0.61.0` 的 `html` 包存在两处已修复漏洞——GO-2026-6860（合并文本节点时的二次复杂度，可被构造 HTML 触发拒绝服务）与 GO-2026-6866（渲染原始文本时未检查全部祖先命名空间转换）。二者均在 `golang.org/x/net@v0.62.0` 修复。本仓库经 `internal/alerts` 的邮件发送链路 `mailer.SMTPClient.Send` 间接调用 `html.Parse`，因此非纯模块级告警。
