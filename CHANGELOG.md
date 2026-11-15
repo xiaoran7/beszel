@@ -40,6 +40,16 @@ All notable changes to this project will be documented in this file.
 
 ### Deployed
 
+- **修复东京生产机 `beszel-hub` 重启循环与 `beszel.tannerlab.xyz` 502** (2026-11-15):
+  - 症状：hub 容器每 60 秒重启一次，日志固定输出 `unable to open database file (14)`；公网站点 502（源站无进程，但数据库打不开）。
+  - 根因（三段叠加，与 hub 自身代码无关）：SQLite 在最后一个连接正常关闭时会删除 `data.db-wal` / `data.db-shm`；东京机 12:25 因公网 IP 变更停机、12:30 重新开机，`beszel-hub` 干净退出后这两个边车文件已不存在；而 CloudBeaver 的 `docker-compose.yml` 把多个生产 SQLite 库的 `-wal` / `-shm` 当作**独立 bind 源**逐个挂载，Docker 在 bind 源缺失时的既定行为是**按目录创建** —— `dockerd` 于 12:30:54 因此自动创建出 `/opt/beszel/data/data.db-shm` 与 `/opt/beszel/data/data.db-wal` 两个**空目录**；`beszel-hub` 再也建不出自己的 WAL 文件，SQLite 抛 `SQLITE_CANTOPEN(14)`，容器 exit 1 后被 `restart: unless-stopped` 拉起，形成重启循环。同一根因也让 CloudBeaver 自身启动失败（`runc: not a directory: mount a directory onto a file`，容器 `Exited (127)`）。
+  - 修复：
+    1. 备份 `/opt/beszel/data` 至 `/opt/beszel/backup-20261115-134011/` 后，仅 `rmdir` 两个空目录（未触碰任何数据库文件），单容器 `docker restart beszel-hub` 恢复；
+    2. 新增 systemd 守卫 `sqlite-sidecar-guard`（见 `supplemental/scripts/`），在 `docker.service` 之前启动、并每 2 分钟巡检：把 8 个 `-wal` / `-shm` 路径保证为**普通文件**（缺失则建空 `-wal` / 32KB 全零 `-shm`；被误建为目录则 rmdir 或隔离后重建），杜绝 Docker 再把 bind 源自动建成目录；
+    3. 恢复被同一根因打死的 `cloudbeaver` 容器（未改其 compose，未触碰 CPA 容器与配置）。
+  - 验证：`beszel-hub` 为 `Up (healthy)`、`RestartCount=0`；`https://beszel.tannerlab.xyz/`、`/_/`、`/api/health` 均 200，本地 `127.0.0.1:8090/api/health` 200；`PRAGMA integrity_check = ok`、`journal_mode = wal`，22 collections / 1 user / 9 systems / 3446 system_stats 数据完整，9 台被监控服务器全部自动重连恢复上报；`cliproxyapi` 全程未重启（`RestartCount=0`，`/console` 200）。
+  - 遗留待决：`mcp1.tannerlab.xyz`（回源 `127.0.0.1:4200` / `4100`，对应 `agent-computer-bridge` 栈：Caddy MCP gateway + control-backend + postgres）与 `mcp2.tannerlab.xyz`（回源 `127.0.0.1:8765`，对应 `droidbridge` 的 `agent-android-bridge`）长期 502 —— 两套 compose 栈的容器早已下线（最后成功响应分别停在 2026-10-23 与 2026-09-21），只剩 1Panel 反代与 Cloudflare DNS 记录未清理，且这两条 A 记录仍指向旧 IP `34.84.62.138`；属"服务已下线、站点未清理"，是否补部署待定。
+
 - **v0.21.3 部署东京生产机** (2026-10-26):
   - 镜像在美西沙箱 `us-zenix` 构建并冒烟验证（`/api/health` 200、`HUB_VERSION=0.21.3`、`/_/` 单层 gzip、8 台服务器各 6 图全有曲线），`docker save` 导出 23M 后经 Tailnet 传至 `tokyo-new-tailnet`，`docker load` 载入。
   - 部署前备份：旧镜像打标 `beszel:schale-backup-20261026`，数据库 `.backup` 至 `/opt/beszel/data.db.bak-20261026`。
