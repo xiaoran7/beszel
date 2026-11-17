@@ -1,98 +1,41 @@
 # Beszel (Schale / Aozora UI Edition)
 
-Beszel is a lightweight server monitoring platform that includes Docker statistics, historical data, and alert functions.
+Lightweight server monitoring hub and agent built on [PocketBase](https://pocketbase.io/)—featuring Docker/Podman telemetry, S.M.A.R.T. & ZFS health, historical charts, and configurable alerts.
 
-This repository is an enhanced edition of Beszel featuring a **complete frontend redesign (Schale / Blue Archive aesthetic)**, high-density matrix server cards, per-second realtime telemetry streaming, multi-ISP network monitor quality bars, and an ambient infrastructure dashboard.
+This fork (`v0.21.4`) extends upstream [henrygd/beszel](https://github.com/henrygd/beszel) with a **Schale / Blue Archive UI (`internal/site/`)**, 4-column segmented-LED server matrix cards, per-second `rt_metrics` streaming, named multi-ISP network probe quality bars, and zero-disruption frontend version polling.
 
 [![agent Docker Image Size](https://img.shields.io/docker/image-size/henrygd/beszel-agent/latest?logo=docker&label=agent%20image%20size)](https://hub.docker.com/r/henrygd/beszel-agent)
 [![hub Docker Image Size](https://img.shields.io/docker/image-size/henrygd/beszel/latest?logo=docker&label=hub%20image%20size)](https://hub.docker.com/r/henrygd/beszel)
-[![MIT license](https://img.shields.io/github/license/henrygd/beszel?color=%239944ee)](https://github.com/henrygd/beszel/blob/main/LICENSE)
+[![MIT license](https://img.shields.io/github/license/henrygd/beszel?color=%239944ee)](LICENSE)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-beszel.tannerlab.xyz-0084ff?logo=safari&logoColor=white)](https://beszel.tannerlab.xyz/)
 
 ![Beszel Schale Edition Dashboard](docs/images/dashboard-light.png)
 
-## Highlights & Features
+## Key Enhancements over Upstream
 
-- **Schale / Blue Archive Aesthetic**: Modern, distinctive visual design featuring Kivotos ambient city backdrop, Arona companion panel, clean micro-textures, and the restored official Beszel gradient brand identity.
-- **High-Density Matrix Layout**: 4-column ambient layout, segmented LED hardware-inspired resource meters (CPU, Memory, Root Disk, Load, Network), and quick multi-mode layout switching.
-- **Per-Second Realtime Streaming**: Instantaneous metric injection via realtime stream, capturing micro-spikes without waiting for 1-minute aggregation ticks.
-- **Multi-ISP Quality Probes**: Built-in ICMP ping / TCP reachability / HTTP monitor matrix with tiered latency and 1-hour packet loss bars for China Telecom, Unicom, and Mobile routes.
-- **Dedicated Telemetry Views**:
-  - **Containers & Workloads**: Live inspection of all running Docker and Podman containers with container health indicators, port mappings, and memory/CPU limits.
-  - **Disk & S.M.A.R.T.**: Array health, wear indicators (including eMMC/NVMe), and Linux mdraid status.
-  - **Network Monitors**: Centralized endpoint health, SSL expiration, and latency distribution across distributed nodes.
-- **Anti-Stale Version Polling**: Dual-fingerprint (script hash & version) polling with quiet auto-refresh so long-running monitoring tabs stay current without manual intervention.
-- **Light & Dark Theme Parity**: Polished dark mode with deep-contrast neon charting and clean airy light mode.
-- **Lightweight & Out-of-the-Box**: Minimal resource overhead on both hub and agent, zero heavy dependencies.
+- **Schale / Aozora UI & Tri-Mode Switcher**: Ambient skyline backdrop, light/dark parity, and instant switching among `Dense Matrix`, `Classic Gauges`, and `Compact Table` views.
+- **Per-Second Realtime Stream (`rt_metrics`)**: Live `requestAnimationFrame`-batched CPU, memory, root FS, GPU, load (normalized by logical threads), and directional bandwidth updates.
+- **Named Multi-ISP Quality Matrix**: Optional `name` labels on `network_monitors`, shared-target priority sorting, and distinct latency (`TimerIcon`) / 1h packet-loss (`WifiOffIcon`) LED bars.
+- **Anti-Stale Frontend & Ops Hardening**: HTML `Cache-Control: no-cache` + dual-fingerprint (`script hash` + `HUB_VERSION`) background version polling with input-safe refresh guard, latest-sample chart X-axis anchoring, and `supplemental/scripts/sqlite-sidecar-guard` for Docker SQLite WAL safety.
 
 ## Screenshots
-
-### 1. Dashboard (Light & Dark Mode)
 
 | Light Theme (Schale Ambient) | Dark Theme (Deep Contrast) |
 | :---: | :---: |
 | ![Dashboard Light](docs/images/dashboard-light.png) | ![Dashboard Dark](docs/images/dashboard-dark.png) |
-
-### 2. Node Telemetry & Time-series Metrics
-
-Comprehensive system metrics including CPU, Memory, Root Disk, Network throughput, Disk I/O, Load Average, and per-container stacked workload charts.
-
-| System Detail (Light) | System Detail (Dark) |
-| :---: | :---: |
 | ![System Detail Light](docs/images/system-detail-light.png) | ![System Detail Dark](docs/images/system-detail-dark.png) |
 
-### 3. Network Monitors & Multi-Node ISP Probe Matrix
+| Network Monitors | Containers | Login |
+| :---: | :---: | :---: |
+| ![Network Monitors](docs/images/network-monitors.png) | ![Containers](docs/images/containers.png) | ![Login Page](docs/images/login.png) |
 
-Distributed monitoring for external HTTP endpoints, TCP services, and ICMP ping latency with 1-hour packet loss statistics across all nodes.
+## Supported Metrics
 
-![Network Monitors](docs/images/network-monitors.png)
+- **Compute & Memory**: Host and Docker/Podman CPU (8-field breakdown incl. IRQ/SoftIRQ/Nice, socket count), RAM, Swap, and ZFS ARC (byte-precision `MemBytes`/`SwapBytes`).
+- **Storage & Health**: Multi-partition usage & I/O, S.M.A.R.T. (NVMe/SATA/eMMC wear & Linux `mdraid`), and ZFS pool health/scrub status.
+- **Network, Sensors & GPU**: Host/container bandwidth, connected Wi-Fi RSSI ([agent/wifi](agent/wifi/README.md)), temperatures, fan speeds, battery, and Nvidia/AMD/Intel GPU utilization & power.
 
-### 4. Containers & Workloads Overview
-
-Live telemetry for Docker and Podman containers across all monitored hosts, showing health status, resource utilization, and ports.
-
-![Containers](docs/images/containers.png)
-
-### 5. Login & Brand Identity
-
-![Login Page](docs/images/login.png)
-
-## Architecture
-
-Beszel consists of two main components: the **hub** and the **agent**.
-
-- **Hub**: A web application built on [PocketBase](https://pocketbase.io/) that provides a dashboard for viewing and managing connected systems.
-- **Agent**: Runs on each system you want to monitor and communicates system metrics to the hub.
-
-## Getting started
-
-The [quick start guide](https://beszel.dev/guide/getting-started) and other documentation is available on the official website, [beszel.dev](https://beszel.dev).
-
-## Supported metrics
-
-- **CPU usage** - Host system and Docker / Podman containers.
-- **Memory usage** - Host system and containers. Includes swap and ZFS ARC.
-- **Disk usage** - Host system. Supports multiple partitions and devices.
-- **Disk I/O** - Host system. Supports multiple partitions and devices.
-- **Network usage** - Host system and containers.
-- **Load average** - Host system.
-- **Temperature** - Host system sensors.
-- **Fan speed** - Host system sensors (Linux, via `/sys/class/hwmon`).
-- **GPU usage / power draw** - Nvidia, AMD, and Intel.
-- **Battery charge** - Host system and some peripherals.
-- **Containers** - Status and metrics of all running Docker / Podman containers.
-- **S.M.A.R.T.** - Host system disk health (includes eMMC wear/EOL and Linux mdraid array health via sysfs when available).
-- **ZFS** - Pool capacity, usage, health, I/O throughput, scrub status, and per-dataset usage.
-
-## 部署指引 (Aozora UI 定制版)
-
-本项目 Hub 端深度集成 Aozora UI 风格监控前端（蔚蓝档案世界观轻二次元天际线氛围、高密度分段 LED 矩阵卡片、`rt_metrics` 秒级实时指标流、探针多线路质量矩阵与三模式自由切换）。
-
-在线体验演示站点：[https://beszel.tannerlab.xyz/](https://beszel.tannerlab.xyz/)
-
-### 推荐：使用预构建 Docker 镜像部署
-
-在 `docker-compose.yml` 中使用 GHCR 预构建镜像：
+## Quick Start (Docker Compose)
 
 ```yaml
 services:
@@ -106,23 +49,25 @@ services:
       - ./beszel_data:/beszel_data
 ```
 
-启动命令：
 ```bash
 docker compose up -d
 ```
 
-> **提示**：如果之前拉取过官方 `henrygd/beszel` 镜像，请将 `image` 替换为 `ghcr.io/xiaoran7/beszel:latest` 并执行 `docker compose pull && docker compose up -d` 即可平滑换新。
+## Local Build & Verification
 
-## Help and discussion
+`internal/site/dist` is embedded into the Hub binary via `//go:embed all:dist` and must be built before running Go tests or `docker build`:
 
-- 官方问题报告与功能建议：[GitHub issues](https://github.com/henrygd/beszel/issues)
-- 社区讨论与支持：[GitHub discussions](https://github.com/henrygd/beszel/discussions) 或 Matrix: `#beszel:matrix.org`。
+```bash
+cd internal/site && npm ci && npm run build && cd ../..
+go vet ./...
+go test ./internal/hub/... ./internal/records/... ./internal/entities/...
+```
+
+## Upstream Attribution & Documentation
+
+- **Upstream Repository**: [henrygd/beszel](https://github.com/henrygd/beszel) (MIT License, official docs at [beszel.dev](https://beszel.dev), upstream release history in [supplemental/CHANGELOG.md](supplemental/CHANGELOG.md)).
+- **Fork Rules & Changelog**: Engineering rules in [AGENTS.md](AGENTS.md); fork changelog in [CHANGELOG.md](CHANGELOG.md); systemd guide in [supplemental/guides/systemd.md](supplemental/guides/systemd.md).
 
 ## License
 
-Beszel is licensed under the MIT License. See the [LICENSE](LICENSE) file for more details.
-
-## 本地维护入口
-
-本目录保留上游项目说明。Go 工具链以 `go.mod` 为准；实现分布于 `agent/` 与 `internal/`，辅助资源位于 `supplemental/`。修改前先核对本地 Git 差异；项目约束见 [AGENTS.md](AGENTS.md)。
-
+Licensed under the [MIT License](LICENSE).
