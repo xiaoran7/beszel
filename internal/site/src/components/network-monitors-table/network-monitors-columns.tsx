@@ -38,6 +38,7 @@ import { useMemo } from "react"
 import { formatBulkMonitorLine } from "@/components/network-monitors-table/monitor-dialog"
 import { Badge } from "../ui/badge"
 import { getMonitorTarget } from "@/lib/network-monitor-utils"
+import { RESPONSE_TIME_THRESHOLDS } from "@/lib/probe-quality"
 import { pb } from "@/lib/api"
 
 const protocolColors: Record<string, string> = {
@@ -134,7 +135,12 @@ export function getMonitorColumns(
 		},
 		{
 			id: "target",
-			sortingFn: (a, b) => a.original.target.localeCompare(b.original.target),
+			sortingFn: (a, b) => {
+				const labelA = a.original.name?.trim() ? a.original.name : a.original.target
+				const labelB = b.original.name?.trim() ? b.original.name : b.original.target
+				const byLabel = labelA.localeCompare(labelB)
+				return byLabel !== 0 ? byLabel : a.original.target.localeCompare(b.original.target)
+			},
 			accessorFn: (record) => getMonitorTarget(record),
 			header: ({ column }) => <HeaderButton column={column} name={t`Target`} Icon={GlobeIcon} />,
 			cell: ({ row, getValue }) => {
@@ -147,14 +153,33 @@ export function getMonitorColumns(
 				} else if (status === SystemStatus.Down || status === SystemStatus.Pending) {
 					color = "bg-yellow-500"
 				}
+				// A named probe shows the label, with the raw target underneath so two
+				// probes pointing at different hosts under the same label stay distinct.
+				const name = monitor.name?.trim()
+				const target = getValue() as string
 				return (
 					<div className="ms-1.5 max-w-64 flex gap-2 items-center tabular-nums">
 						<span className={cn("shrink-0 size-2 rounded-full", color)} />
 						<div className="relative w-fit min-w-0 max-w-full">
+							{/* The invisible block reserves the column width. A named probe needs a
+							    second line, so it reserves the target line too. */}
 							<span className="invisible block overflow-hidden whitespace-nowrap" aria-hidden="true">
 								{longestTarget}
+								{name ? (
+									<>
+										<br />
+										{target}
+									</>
+								) : null}
 							</span>
-							<span className="absolute inset-0 truncate">{getValue() as string}</span>
+							{name ? (
+								<span className="absolute inset-0 flex flex-col justify-center leading-tight">
+									<span className="truncate font-medium">{name}</span>
+									<span className="truncate text-[10px] text-muted-foreground">{target}</span>
+								</span>
+							) : (
+								<span className="absolute inset-0 truncate">{target}</span>
+							)}
 						</div>
 					</div>
 				)
@@ -351,12 +376,7 @@ export function getMonitorColumns(
 	]
 }
 
-const responseTimeThresholds = {
-	http: { warning: 800_000, critical: 3_000_000 },
-	tcp: { warning: 500_000, critical: 2_000_000 },
-	icmp: { warning: 100_000, critical: 500_000 },
-	dns: { warning: 150_000, critical: 800_000 },
-}
+const responseTimeThresholds = RESPONSE_TIME_THRESHOLDS
 
 function responseTimeCell(cell: CellContext<NetworkMonitorRecord, unknown>) {
 	const monitor = cell.row.original

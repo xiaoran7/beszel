@@ -1,0 +1,568 @@
+import { memo, useMemo } from "react"
+import type { ComponentType } from "react"
+import {
+	GlobeIcon,
+	ArrowUpIcon,
+	ArrowDownIcon,
+	ClockIcon,
+	CpuIcon,
+	MemoryStickIcon,
+	HardDriveIcon,
+	GaugeIcon,
+	MapPinIcon,
+} from "lucide-react"
+import { formatBytes, secondsToUptimeString, getServerPublicIp, cn } from "@/lib/utils"
+import { Unit } from "@/lib/enums"
+import { $userSettings } from "@/lib/stores"
+import { useStore } from "@nanostores/react"
+import {
+	deriveSystemCardStats,
+	formatSpecChip,
+	getCpuBrandLabel,
+	loadLevel,
+	loadPercent,
+	type RealtimeSystemMetrics,
+} from "@/lib/system-card-stats"
+import type { MonitorSeriesPoint } from "@/lib/carrier-utils"
+import { resolveServerGeo, type GeoLocation } from "@/lib/geo-locations"
+import type { DashboardProbeWindow } from "@/lib/use-dashboard-monitor-stats"
+import type { SystemRecord, NetworkMonitorRecord, SystemDetailsRecord } from "@/types"
+import { $router, navigate } from "../router"
+import { getPagePath } from "@nanostores/router"
+import { ActionsButton } from "../systems-table/systems-table-columns"
+import AlertButton from "../alerts/alert-button"
+import { TriNetProbePanel } from "./trinet-probe-panel"
+
+type BarType = "cpu" | "memory" | "disk" | "gpu" | "load"
+
+/** Shared empty-segment class; the filled class is chosen once per bar. */
+const EMPTY_SEGMENT_CLASS = "bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/40 dark:border-slate-700/50"
+
+/** Segment indexes never change for the default 10-block bar; reuse one array. */
+const SEGMENT_INDEXES = Array.from({ length: 10 }, (_, index) => index)
+
+function segmentIndexes(count: number) {
+	return count === 10 ? SEGMENT_INDEXES : Array.from({ length: count }, (_, index) => index)
+}
+
+/** Format a gigabyte value the way the capacity rows expect (762 MB / 3.79 GB). */
+function formatCapacity(gb: number | undefined): string | undefined {
+	if (gb == null || !Number.isFinite(gb) || gb <= 0) return undefined
+	const { value, unit } = formatBytes(gb * 1024 ** 3)
+	const digits = value >= 100 ? 0 : value >= 10 ? 1 : 2
+	return `${value.toFixed(digits)} ${unit}`
+}
+
+/** Format a cumulative byte counter (529 GB / 1.02 TB). */
+function formatTraffic(bytes: number | undefined, unit = Unit.Bytes): string | undefined {
+	if (bytes == null || !Number.isFinite(bytes) || bytes <= 0) return undefined
+	const formatted = formatBytes(bytes, false, unit)
+	const digits = formatted.value >= 100 ? 0 : formatted.value >= 10 ? 1 : 2
+	return `${formatted.value.toFixed(digits)} ${formatted.unit}`
+}
+
+/** Format a per-second byte rate (2.21 KB/s). */
+function formatRate(bytesPerSec: number, unit = Unit.Bytes): string {
+	const formatted = formatBytes(bytesPerSec, true, unit)
+	const digits = formatted.value >= 100 ? 0 : formatted.value >= 10 ? 1 : 2
+	return `${formatted.value.toFixed(digits)} ${formatted.unit}`
+}
+
+function formatPercent(value: number): string {
+	return `${value >= 10 ? value.toFixed(1) : value.toFixed(2)}%`
+}
+
+interface SegmentedBlockBarProps {
+	label: string
+	value: number
+	valueText?: string
+	detail?: string
+	segments?: number
+	isOnline: boolean
+	type?: BarType
+	icon?: ComponentType<{ className?: string }>
+}
+
+/**
+ * Segmented discrete LED block progress bar (Aozora HUD aesthetic).
+ */
+const SegmentedBlockBar = memo(function SegmentedBlockBar({
+	label,
+	value,
+	valueText,
+	detail,
+	segments = 10,
+	isOnline,
+	type = "cpu",
+	icon: Icon,
+}: SegmentedBlockBarProps) {
+	const clampedValue = Math.min(100, Math.max(0, value))
+	const filledCount = isOnline ? Math.round((clampedValue / 100) * segments) : 0
+
+	const filledClass = useMemo(() => {
+		if (type === "gpu") {
+			return "bg-pink-500 dark:bg-pink-400 dark:shadow-[0_0_8px_rgba(236,72,153,0.5)]"
+		}
+		if (clampedValue < 60) {
+			return "bg-sky-500 dark:bg-sky-400 dark:shadow-[0_0_8px_rgba(56,189,248,0.5)]"
+		}
+		if (clampedValue < 85) {
+			return "bg-amber-500 dark:bg-amber-400 dark:shadow-[0_0_8px_rgba(251,191,36,0.5)]"
+		}
+		return "bg-rose-500 dark:bg-rose-400 dark:shadow-[0_0_8px_rgba(251,113,133,0.5)]"
+	}, [clampedValue, type])
+
+	const textColorClass = useMemo(() => {
+		if (!isOnline) return "text-muted-foreground"
+		if (type === "gpu") return "text-pink-600 dark:text-pink-400"
+		if (clampedValue < 60) return "text-sky-600 dark:text-sky-400"
+		if (clampedValue < 85) return "text-amber-600 dark:text-amber-400"
+		return "text-rose-600 dark:text-rose-400"
+	}, [isOnline, clampedValue, type])
+
+	return (
+		<div className="flex flex-col gap-1.5 min-w-0">
+			<div className="flex items-center justify-between gap-1 text-xs">
+				<div className="flex items-center gap-1 text-muted-foreground font-medium truncate">
+					{Icon && <Icon className="size-3.5 shrink-0 opacity-80" />}
+					<span className="truncate">{label}</span>
+				</div>
+				<span className={cn("font-semibold tabular-nums shrink-0 text-[12px]", textColorClass)}>
+					{isOnline ? (valueText ?? formatPercent(clampedValue)) : "—"}
+				</span>
+			</div>
+
+			{detail && (
+				<span className="text-[10px] text-muted-foreground font-medium truncate leading-none" title={detail}>
+					{detail}
+				</span>
+			)}
+
+			<div className="flex items-center gap-1 w-full">
+				{segmentIndexes(segments).map((idx) => (
+					<div
+						key={idx}
+						className={cn(
+							"h-1.5 sm:h-2 flex-1 rounded-[2px] transition-colors duration-300",
+							idx < filledCount ? filledClass : EMPTY_SEGMENT_CLASS
+						)}
+					/>
+				))}
+			</div>
+		</div>
+	)
+})
+
+interface DenseServerCardProps {
+	system: SystemRecord
+	/** All enabled monitors for this system (pre-grouped by the caller). */
+	monitors?: NetworkMonitorRecord[]
+	sharedTargetCounts?: Map<string, number>
+	seriesByMonitor?: Record<string, MonitorSeriesPoint[]>
+	probeWindow?: DashboardProbeWindow
+	isSeriesLoading?: boolean
+	realtime?: RealtimeSystemMetrics
+	details?: SystemDetailsRecord
+	geo?: GeoLocation
+}
+
+export const DenseServerCard = memo(function DenseServerCard({
+	system,
+	monitors = [],
+	sharedTargetCounts,
+	seriesByMonitor,
+	probeWindow = "1h",
+	isSeriesLoading,
+	realtime,
+	details,
+	geo,
+}: DenseServerCardProps) {
+	const unitNet = useStore($userSettings, { keys: ["unitNet"] }).unitNet
+	const stats = deriveSystemCardStats(system, realtime, details)
+	const {
+		isOnline,
+		isPaused,
+		liveStats,
+		cpu,
+		memory,
+		disk,
+		gpu,
+		cores,
+		threads,
+		loadAverage,
+		uptimeSeconds,
+		memTotalGb,
+		memUsedGb,
+		diskTotalGb,
+		diskUsedGb,
+		sentBytesPerSec,
+		recvBytesPerSec,
+		totalOutBytes,
+		totalInBytes,
+	} = stats
+
+	const location = useMemo(() => geo ?? resolveServerGeo(system, monitors), [geo, system, monitors])
+	const publicIp = useMemo(() => getServerPublicIp(system.host), [system.host])
+
+	const subtitle = useMemo(() => {
+		if (system.host) {
+			return system.port ? `${system.host}:${system.port}` : system.host
+		}
+		return "Node"
+	}, [system.host, system.port])
+
+	const networkProtocols = useMemo(() => {
+		const tags: string[] = []
+		if (system.host?.startsWith("100.")) {
+			tags.push("Tailnet")
+		}
+		if (publicIp) {
+			tags.push(publicIp.includes(":") ? "V6" : "V4")
+		} else if (system.host) {
+			tags.push(system.host.includes(":") ? "V6" : "V4")
+		}
+		return tags
+	}, [system.host, publicIp])
+
+	const cpuBrand = useMemo(() => getCpuBrandLabel(details?.cpu || system.info?.m) ?? "CPU", [details?.cpu, system.info?.m])
+
+	const memDetail = useMemo(() => {
+		const used = formatCapacity(memUsedGb)
+		const total = formatCapacity(memTotalGb)
+		if (used && total) return `${used} / ${total}`
+		return total ? `Total ${total}` : undefined
+	}, [memUsedGb, memTotalGb])
+
+	const diskDetail = useMemo(() => {
+		const used = formatCapacity(diskUsedGb)
+		const total = formatCapacity(diskTotalGb)
+		if (used && total) return `${used} / ${total}`
+		return total ? `Total ${total}` : "Root FS"
+	}, [diskUsedGb, diskTotalGb])
+
+	const specChip = useMemo(() => formatSpecChip(cores, threads, memTotalGb), [cores, threads, memTotalGb])
+
+	const loadLevelBadge = useMemo(() => {
+		if (!loadAverage) return null
+		return loadLevel(loadAverage[0], { cores, threads })
+	}, [loadAverage, cores, threads])
+
+	const networkTelemetry = useMemo(() => {
+		if (!isOnline) {
+			return { upRate: "—", downRate: "—", totalOut: "—", totalIn: "—" }
+		}
+		return {
+			upRate: sentBytesPerSec === undefined ? "—" : formatRate(sentBytesPerSec, unitNet),
+			downRate: recvBytesPerSec === undefined ? "—" : formatRate(recvBytesPerSec, unitNet),
+			totalOut: formatTraffic(totalOutBytes, unitNet) ?? "—",
+			totalIn: formatTraffic(totalInBytes, unitNet) ?? "—",
+		}
+	}, [isOnline, sentBytesPerSec, recvBytesPerSec, totalOutBytes, totalInBytes, unitNet])
+
+	const uptimeString = useMemo(() => {
+		if (!isOnline) return "—"
+		if (uptimeSeconds === undefined) return "Active"
+		return secondsToUptimeString(uptimeSeconds)
+	}, [isOnline, uptimeSeconds])
+
+	const liveMonitorStats = isOnline ? realtime?.Monitors : undefined
+
+	const bannerImage = useMemo(() => {
+		const banners = [
+			"/assets/skyline_strip_blended.png",
+			"/assets/city_hk.png",
+			"/assets/skyline_bridge.png",
+			"/assets/city_sysinfo.png",
+		]
+		let hash = 0
+		for (let i = 0; i < system.id.length; i++) {
+			hash = (hash + system.id.charCodeAt(i)) % banners.length
+		}
+		return banners[hash]
+	}, [system.id])
+
+	const osString = useMemo(() => {
+		if (details?.os_name) return details.os_name
+		if (system.info?.os) return `Linux ${system.info.os}`
+		if (system.info?.o) return system.info.o
+		return "Linux"
+	}, [details?.os_name, system.info?.os, system.info?.o])
+
+	const tags = useMemo(() => {
+		const t: string[] = []
+		t.push(osString)
+		if (cpuBrand) t.push(cpuBrand)
+		if (cores) t.push(`${cores} Cores`)
+		if (details?.podman ?? system.info?.p) t.push("Podman")
+		else t.push("Docker")
+		if (system.info?.sv) t.push(`Systemd (${system.info.sv[0]})`)
+		if (gpu !== null) t.push("GPU")
+		return t
+	}, [osString, cpuBrand, cores, details?.podman, system.info?.p, system.info?.sv, gpu])
+
+	const detailHref = getPagePath($router, "system", { id: system.id })
+
+	return (
+		<article className="beszel-server-card group relative flex flex-col justify-between rounded-3xl bg-card border border-border/80 hover:border-sky-400/60 hover:shadow-lg hover:shadow-sky-500/8 transition-all duration-200 select-none overflow-hidden">
+			{/* Top Ambient Banner */}
+			<div className="relative h-20 w-full overflow-hidden shrink-0">
+				<img
+					src={bannerImage}
+					alt=""
+					className="w-full h-full object-cover object-center pointer-events-none transition-all duration-300
+						dark:opacity-35
+						dark:brightness-[0.55]
+						dark:contrast-[1.15]
+						[mask-image:linear-gradient(to_bottom,black_30%,transparent_100%)]"
+				/>
+				<div className="absolute inset-0 bg-gradient-to-b from-sky-950/20 via-background/35 to-card pointer-events-none" />
+
+				{/* Header Overlay Controls */}
+				<div className="absolute inset-0 p-3.5 flex items-start justify-between pointer-events-none">
+					{/* Left: Crisp Non-Emoji Region Pill & Protocol Badges (single-line, zero wrap) */}
+					<div className="flex items-center gap-1 flex-nowrap overflow-hidden min-w-0 max-w-[64%]">
+						<span
+							className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-background/90 dark:bg-slate-900/90 border border-border/80 text-[10.5px] font-semibold text-foreground shadow-2xs shrink-0"
+							title={`${location.city}, ${location.country}`}
+						>
+							<MapPinIcon className="size-3 text-sky-500 shrink-0" />
+							<span>{location.code}</span>
+							<span className="text-muted-foreground/60">·</span>
+							<span className="truncate max-w-[78px]">{location.city}</span>
+						</span>
+
+						{networkProtocols.map((proto, idx) => (
+							<span
+								key={idx}
+								className="hidden sm:inline-flex px-1.5 py-0.5 rounded-full bg-background/85 dark:bg-slate-900/85 border border-border/70 text-[9px] font-semibold text-sky-600 dark:text-sky-400 shadow-2xs shrink-0"
+							>
+								{proto}
+							</span>
+						))}
+					</div>
+
+					{/* Right: Status Badge & Actions */}
+					<div className="flex items-center gap-1.5 shrink-0">
+						<span
+							className={cn(
+								"inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-tight uppercase shadow-2xs shrink-0",
+								isOnline
+									? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+									: isPaused
+										? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+										: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+							)}
+						>
+							<span
+								className={cn(
+									"size-1.5 rounded-full shrink-0",
+									isOnline ? "bg-emerald-500 animate-pulse" : isPaused ? "bg-amber-500" : "bg-rose-500"
+								)}
+							/>
+							<span>{isOnline ? "ONLINE" : isPaused ? "PAUSED" : "OFFLINE"}</span>
+						</span>
+
+						<div className="flex items-center gap-1 pointer-events-auto text-muted-foreground [&_button]:size-6.5 [&_button]:p-0 [&_svg]:size-3.5">
+							<AlertButton system={system} />
+							<ActionsButton system={system} />
+						</div>
+					</div>
+				</div>
+			</div>
+
+			{/* Card Body */}
+			<div className="p-4 pt-1 flex flex-col flex-1 justify-between gap-3">
+				{/* 1. Server Name (Stretched Primary Link), Spec Chip & IP */}
+				<div>
+					<div className="flex items-baseline justify-between gap-2">
+						<h3 className="text-[16px] font-semibold text-foreground tracking-[-0.01em] group-hover:text-primary transition-colors truncate leading-snug">
+							<a
+								href={detailHref}
+								onClick={(event) => {
+									event.preventDefault()
+									if (event.ctrlKey || event.metaKey) {
+										window.open(event.currentTarget.href, "_blank")
+										return
+									}
+									navigate(detailHref)
+								}}
+								className="card-link focus-visible:outline-none"
+							>
+								{system.name}
+							</a>
+						</h3>
+						<div className="flex items-center gap-1.5 shrink-0">
+							{specChip && (
+								<span className="text-[10px] font-semibold text-sky-600 dark:text-sky-400 bg-sky-500/10 border border-sky-500/15 rounded-md px-1.5 py-0.5 tabular-nums">
+									{specChip}
+								</span>
+							)}
+							{system.info?.v && (
+								<span className="text-[10px] font-medium text-muted-foreground/80 tabular-nums">v{system.info.v}</span>
+							)}
+						</div>
+					</div>
+
+					<div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-normal truncate mt-0.5">
+						{publicIp && (
+							<span
+								className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 font-medium shrink-0"
+								title={`Public: ${publicIp}`}
+							>
+								<GlobeIcon className="size-3 shrink-0" />
+								<span className="tabular-nums">{publicIp}</span>
+							</span>
+						)}
+						{publicIp && <span className="text-muted-foreground/40 shrink-0">·</span>}
+						<span className="truncate tabular-nums text-[11px]" title={`Host: ${subtitle}`}>
+							{subtitle}
+						</span>
+					</div>
+				</div>
+
+				{/* 2. Resource Matrix: CPU / Memory / Disk / Load */}
+				<div className="grid grid-cols-2 gap-x-4 gap-y-2.5 p-3 rounded-2xl bg-secondary/35 dark:bg-slate-900/35 border border-border/50">
+					<SegmentedBlockBar
+						label="CPU"
+						value={Number(cpu) || 0}
+						detail={`${cores ?? "—"} Cores · ${cpuBrand}`}
+						isOnline={isOnline}
+						type="cpu"
+						icon={CpuIcon}
+					/>
+					<SegmentedBlockBar
+						label="Memory"
+						value={Number(memory) || 0}
+						detail={memDetail}
+						isOnline={isOnline}
+						type="memory"
+						icon={MemoryStickIcon}
+					/>
+					<SegmentedBlockBar
+						label="Disk"
+						value={Number(disk) || 0}
+						detail={diskDetail}
+						isOnline={isOnline}
+						type="disk"
+						icon={HardDriveIcon}
+					/>
+					<SegmentedBlockBar
+						label="Load"
+						value={loadAverage ? loadPercent(loadAverage[0], { cores, threads }) : 0}
+						valueText={loadAverage ? loadAverage[0].toFixed(2) : undefined}
+						detail={loadAverage ? loadAverage.map((v) => v.toFixed(2)).join(" / ") : undefined}
+						isOnline={isOnline}
+						type="load"
+						icon={GaugeIcon}
+					/>
+					{gpu !== null && (
+						<div className="col-span-2">
+							<SegmentedBlockBar
+								label="GPU"
+								value={Number(gpu) || 0}
+								detail="Hardware Acceleration"
+								isOnline={isOnline}
+								type="gpu"
+							/>
+						</div>
+					)}
+
+					{loadLevelBadge && (
+						<div className="col-span-2 flex items-center justify-end -mt-1">
+							<span className={cn("px-2 py-0.2 rounded-full text-[9.5px] font-semibold border", loadLevelBadge.color)}>
+								{loadLevelBadge.label}
+							</span>
+						</div>
+					)}
+				</div>
+
+				{/* 3. Realtime Network Rates & Cumulative Traffic */}
+				<div className="flex flex-col gap-1.5 p-2.5 rounded-2xl bg-secondary/25 dark:bg-slate-900/25 border border-border/40">
+					<div className="grid grid-cols-2 gap-2">
+						<div className="flex items-center gap-1.5 min-w-0">
+							<div className="flex items-center justify-center size-5.5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+								<ArrowUpIcon className="size-3" strokeWidth={2.5} />
+							</div>
+							<div className="flex flex-col min-w-0">
+								<span className="text-[10px] text-muted-foreground font-medium leading-none">上行 ↑</span>
+								<span className="font-semibold text-foreground tabular-nums text-[11.5px] truncate mt-0.5">
+									{networkTelemetry.upRate}
+								</span>
+							</div>
+						</div>
+
+						<div className="flex items-center gap-1.5 min-w-0">
+							<div className="flex items-center justify-center size-5.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400 shrink-0">
+								<ArrowDownIcon className="size-3" strokeWidth={2.5} />
+							</div>
+							<div className="flex flex-col min-w-0">
+								<span className="text-[10px] text-muted-foreground font-medium leading-none">下行 ↓</span>
+								<span className="font-semibold text-foreground tabular-nums text-[11.5px] truncate mt-0.5">
+									{networkTelemetry.downRate}
+								</span>
+							</div>
+							{liveStats && (
+								<span className="size-1.5 rounded-full bg-sky-500 animate-pulse shrink-0 ms-auto" title="Realtime" />
+							)}
+						</div>
+					</div>
+
+					<div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-border/30 text-[11px]">
+						<div className="flex items-center justify-between gap-1 min-w-0">
+							<span className="text-muted-foreground font-medium">出站</span>
+							<span className="font-semibold text-foreground tabular-nums truncate">
+								{networkTelemetry.totalOut}
+							</span>
+						</div>
+						<div className="flex items-center justify-between gap-1 min-w-0">
+							<span className="text-muted-foreground font-medium">入站</span>
+							<span className="font-semibold text-foreground tabular-nums truncate">
+								{networkTelemetry.totalIn}
+							</span>
+						</div>
+					</div>
+				</div>
+
+				{/* 4. Three-Network (三网) Latency Curves & Stability Bar Matrix */}
+				<TriNetProbePanel
+					monitors={monitors}
+					sharedTargetCounts={sharedTargetCounts}
+					seriesByMonitor={seriesByMonitor}
+					liveMonitorStats={liveMonitorStats}
+					isOnline={isOnline}
+					hasRealtime={Boolean(realtime)}
+					windowKey={probeWindow}
+					isSeriesLoading={isSeriesLoading}
+				/>
+
+				{/* 5. Footer: Uptime & OS Tags */}
+				<div className="pt-2 border-t border-border/50 flex flex-col gap-1.5">
+					<div className="flex items-center justify-between text-xs">
+						<div className="flex items-center gap-1.5 text-muted-foreground text-[11px] font-medium">
+							<ClockIcon className="size-3 text-sky-500" />
+							<span>在线时长</span>
+							<span className="font-semibold text-foreground tabular-nums" title={uptimeString}>
+								{uptimeString}
+							</span>
+						</div>
+
+						<span className="text-[10px] font-medium text-muted-foreground px-2 py-0.5 rounded-md bg-secondary/80 truncate max-w-[140px]">
+							{osString}
+						</span>
+					</div>
+
+					<div className="flex items-center gap-1 flex-wrap">
+						{tags.map((tag, idx) => (
+							<span
+								key={idx}
+								className="px-2 py-0.5 text-[10px] font-medium rounded-md bg-secondary/70 text-muted-foreground hover:text-foreground transition-colors"
+							>
+								{tag}
+							</span>
+						))}
+					</div>
+				</div>
+			</div>
+		</article>
+	)
+})

@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core"
 import { plural, t } from "@lingui/core/macro"
 import { type ClassValue, clsx } from "clsx"
 import { listenKeys } from "nanostores"
@@ -182,19 +183,32 @@ export function toFixedFloat(num: number, digits: number) {
 	return parseFloat((digits === 0 ? Math.ceil(num) : num).toFixed(digits))
 }
 
-const decimalFormatters: Map<number, Intl.NumberFormat> = new Map()
+/** Locale used for number formatting: the app's selected language, not the browser's */
+function numberLocale() {
+	return i18n.locale || undefined
+}
+
+/** Format number using the app's selected language (e.g. decimal and grouping separators) */
+export function formatNumber(num: number) {
+	return num.toLocaleString(numberLocale(), { numberingSystem: "latn" })
+}
+
+const decimalFormatters: Map<string, Intl.NumberFormat> = new Map()
 /** Format number to x decimal places, maintaining trailing zeros */
 export function decimalString(num: number, digits = 2) {
 	if (digits === 0) {
 		return Math.ceil(num).toString()
 	}
-	let formatter = decimalFormatters.get(digits)
+	const locale = numberLocale()
+	const key = `${locale}:${digits}`
+	let formatter = decimalFormatters.get(key)
 	if (!formatter) {
-		formatter = new Intl.NumberFormat(undefined, {
+		formatter = new Intl.NumberFormat(locale, {
 			minimumFractionDigits: digits,
 			maximumFractionDigits: digits,
+			numberingSystem: "latn",
 		})
-		decimalFormatters.set(digits, formatter)
+		decimalFormatters.set(key, formatter)
 	}
 	return formatter.format(num)
 }
@@ -496,7 +510,12 @@ export function parseFilterGroups(value: string): string[][] {
 	return value
 		.toLowerCase()
 		.split(",")
-		.map((group) => group.trim().split(" ").filter((term) => term.length > 0))
+		.map((group) =>
+			group
+				.trim()
+				.split(" ")
+				.filter((term) => term.length > 0)
+		)
 		.filter((terms) => terms.length > 0)
 }
 
@@ -508,7 +527,7 @@ export function matchesFilterGroups(searchString: string, groups: string[][]): b
 /** Format seconds to hours, minutes, or seconds */
 export function secondsToString(seconds: number, unit: "hour" | "minute" | "day"): string {
 	const count = Math.floor(seconds / (unit === "hour" ? 3600 : unit === "minute" ? 60 : 86400))
-	const countString = count.toLocaleString()
+	const countString = formatNumber(count)
 	switch (unit) {
 		case "minute":
 			return plural(count, {
@@ -528,9 +547,80 @@ export function secondsToString(seconds: number, unit: "hour" | "minute" | "day"
 export function secondsToUptimeString(seconds: number): string {
 	if (seconds < 3600) {
 		return secondsToString(seconds, "minute")
-	} else if (seconds < 360000) {
-		return secondsToString(seconds, "hour")
-	} else {
-		return secondsToString(seconds, "day")
 	}
+	if (seconds < 172800) {
+		// 2 days, matching the upstream commented-out implementation. The previous
+		// 360000 (= 100 hours) made anything under ~4 days read as "X hours".
+		return secondsToString(seconds, "hour")
+	}
+	return secondsToString(seconds, "day")
+}
+
+/**
+ * Server IP Resolution: map known Tailscale mesh IPs to verified public IPs and
+ * location badges. This is deployment inventory, not application logic: hosts
+ * that are not listed fall back to the name heuristics in `getServerLocation`.
+ */
+export interface ServerLocationInfo {
+	code: string
+	flag: string
+	city: string
+}
+
+export const SERVER_IP_MAP: Record<string, { publicIp: string; location: string; code?: string; flag?: string }> = {}
+
+export function getServerPublicIp(host: string): string | undefined {
+	if (!host) return undefined
+	const cleanHost = host.split(":")[0].trim()
+	// Entries may intentionally carry an empty publicIp; callers fall back on the host
+	return SERVER_IP_MAP[cleanHost]?.publicIp || undefined
+}
+
+/**
+ * Region keywords matched as whole tokens against the system name and host.
+ * Token matching keeps short codes (`de-`, `sin`, `lax`) from matching
+ * unrelated words such as `node-1`, `business-db` or `relaxed-proxy`.
+ */
+const LOCATION_KEYWORDS: { info: ServerLocationInfo; tokens: string[] }[] = [
+	{ info: { code: "JP", flag: "🇯🇵", city: "Tokyo" }, tokens: ["tokyo", "japan", "jp"] },
+	{
+		info: { code: "US", flag: "🇺🇸", city: "United States" },
+		tokens: ["losangeles", "lax", "newyork", "nyc", "us", "america", "usa"],
+	},
+	{ info: { code: "CA", flag: "🇨🇦", city: "Montreal" }, tokens: ["montreal", "canada", "toronto", "ca"] },
+	{
+		info: { code: "CN", flag: "🇨🇳", city: "China" },
+		tokens: ["huawei", "beijing", "hangzhou", "shanghai", "china", "cn", "tencent", "aliyun"],
+	},
+	{ info: { code: "HK", flag: "🇭🇰", city: "Hong Kong" }, tokens: ["hongkong", "hk", "hkg"] },
+	{ info: { code: "SG", flag: "🇸🇬", city: "Singapore" }, tokens: ["singapore", "sg", "sin"] },
+	{ info: { code: "DE", flag: "🇩🇪", city: "Frankfurt" }, tokens: ["frankfurt", "germany", "de"] },
+	{ info: { code: "UK", flag: "🇬🇧", city: "London" }, tokens: ["london", "uk", "britain"] },
+	{ info: { code: "KR", flag: "🇰🇷", city: "Seoul" }, tokens: ["seoul", "korea", "kr"] },
+]
+
+/** Split a name/host into lowercase word tokens: `jp-tokyo-01` → `jp`, `tokyo`, `01`. */
+function tokenizeLocationSource(value: string): Set<string> {
+	const tokens = new Set<string>()
+	for (const part of value.toLowerCase().split(/[^a-z0-9]+/)) {
+		if (part) tokens.add(part)
+	}
+	return tokens
+}
+
+export function getServerLocation(host?: string, name?: string): ServerLocationInfo {
+	if (!host && !name) return { code: "NODE", flag: "🌐", city: "Global" }
+	const cleanHost = host ? host.split(":")[0].trim() : ""
+	const mapped = SERVER_IP_MAP[cleanHost]
+	if (mapped?.code && mapped.flag) {
+		const city = mapped.location.split(",")[0].trim()
+		return { code: mapped.code, flag: mapped.flag, city }
+	}
+
+	const source = `${name ?? ""} ${cleanHost}`
+	const tokens = tokenizeLocationSource(source)
+	for (const { info, tokens: keywords } of LOCATION_KEYWORDS) {
+		if (keywords.some((keyword) => tokens.has(keyword))) return info
+	}
+	return { code: "NODE", flag: "🌐", city: "Global" }
 }

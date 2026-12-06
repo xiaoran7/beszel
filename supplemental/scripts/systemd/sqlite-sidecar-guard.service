@@ -1,0 +1,9 @@
+[Unit]
+Description=Ensure SQLite WAL/SHM sidecar files exist as regular files (anti Docker bind-source auto-dir)
+Documentation=file:/usr/local/sbin/sqlite-sidecar-guard.sh
+After=local-fs.target
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sqlite-sidecar-guard.sh

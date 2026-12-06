@@ -100,21 +100,21 @@ export function useSystemData(id: string) {
 		}
 	}, [id])
 
-	// find matching system and update when it changes
-	useEffect(() => {
-		if (!systems.length) {
-			return
-		}
-		// allow old system-name slug to work
-		const store = $allSystemsById.get()[id] ? $allSystemsById : $allSystemsByName
-		return subscribeKeys(store, [id], (newSystems) => {
-			const sys = newSystems[id]
-			if (sys) {
-				setSystem(sys)
-				document.title = `${sys?.name} / Beszel`
+		// find matching system and update when it changes
+		useEffect(() => {
+			if (!systems.length) {
+				return
 			}
-		})
-	}, [id, systems.length])
+			// allow old system-name slug to work
+			const store = $allSystemsById.get()[id] ? $allSystemsById : $allSystemsByName
+			return subscribeKeys(store, [id], (newSystems) => {
+				const sys = newSystems[id]
+				if (sys) {
+					setSystem(sys)
+					document.title = `${sys?.name} / Beszel`
+				}
+			})
+		}, [id, systems.length])
 
 	// hide 1m chart time if system agent version is less than 0.13.0
 	useEffect(() => {
@@ -131,7 +131,7 @@ export function useSystemData(id: string) {
 		}
 		pb.collection<SystemDetailsRecord>("system_details")
 			.getOne(system.id, {
-				fields: "hostname,kernel,cores,threads,cpu,os,os_name,arch,memory,podman",
+				fields: "hostname,kernel,cores,threads,sockets,cpu,os,os_name,arch,memory,podman",
 				headers: {
 					"Cache-Control": "public, max-age=60",
 				},
@@ -239,13 +239,13 @@ export function useSystemData(id: string) {
 
 			setChartLoading(false)
 
-			// make new system stats
-			let systemData = (cache.get(ss_cache_key) || []) as SystemStatsRecord[]
-			if (systemStats.status === "fulfilled" && systemStats.value.length) {
-				systemData = appendData(systemData, systemStats.value, expectedInterval, 100)
-				cache.set(ss_cache_key, systemData)
-			}
-			setSystemStats(systemData)
+					// make new system stats
+					let systemData = (cache.get(ss_cache_key) || []) as SystemStatsRecord[]
+					if (systemStats.status === "fulfilled" && systemStats.value.length) {
+						systemData = appendData(systemData, systemStats.value, expectedInterval, 100)
+						cache.set(ss_cache_key, systemData)
+					}
+					setSystemStats(systemData)
 			// make new container stats
 			let containerData = (cache.get(cs_cache_key) || []) as ChartData["containerData"]
 			if (containerStats.status === "fulfilled" && containerStats.value.length) {

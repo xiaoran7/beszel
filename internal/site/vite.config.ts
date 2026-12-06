@@ -6,6 +6,20 @@ import { lingui } from "@lingui/vite-plugin"
 
 export default defineConfig({
 	base: "./",
+	server: {
+		proxy: {
+			"/api": {
+				target: process.env.VITE_DEV_HUB_URL || "http://127.0.0.1:8090",
+				changeOrigin: true,
+				secure: false,
+			},
+			"/_": {
+				target: process.env.VITE_DEV_HUB_URL || "http://127.0.0.1:8090",
+				changeOrigin: true,
+				secure: false,
+			},
+		},
+	},
 	plugins: [
 		react({
 			plugins: [["@lingui/swc-plugin", {}]],

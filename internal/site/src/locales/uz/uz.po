@@ -36,6 +36,11 @@ msgstr "{1} dan {0} qator tanlandi."
 msgid "{0} selected"
 msgstr "{0} ta tanlandi"
 
+#. placeholder {0}: unassignedSystems.length
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "{0} system(s) do not have a dedicated token configured."
+msgstr ""
+
 #: src/components/routes/system/info-bar.tsx
 msgid "{cores, plural, one {# core} other {# cores}}"
 msgstr "{cores, plural, other {# yadro}}"
@@ -136,6 +141,19 @@ msgstr "Faol holat"
 msgid "Add {foo}"
 msgstr "{foo} qo'shish"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Add system"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Add system token"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Add token"
+msgstr ""
+
 #: src/components/routes/settings/notifications.tsx
 msgid "Add URL"
 msgstr "URL qo'shish"
@@ -187,7 +205,6 @@ msgstr "Barcha konteynerlar"
 
 #: src/components/alerts/alerts-sheet.tsx
 #: src/components/command-palette.tsx
-#: src/components/routes/home.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/systems-table/systems-table.tsx
 #: src/components/systems-table/systems-table.tsx
@@ -202,6 +219,10 @@ msgstr "{name} ni o'chirishni xohlaysizmi?"
 #: src/components/routes/settings/alerts-history-data-table.tsx
 msgid "Are you sure?"
 msgstr "Ishonchingiz komilmi?"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Assign an authentication token and optional fingerprint to a system."
+msgstr ""
 
 #: src/components/copy-to-clipboard.tsx
 msgid "Automatic copy requires a secure context."
@@ -362,6 +383,8 @@ msgstr "To'xtata oladi"
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/routes/settings/quiet-hours.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Cancel"
 msgstr "Bekor qilish"
@@ -441,9 +464,17 @@ msgstr "Tozalash"
 msgid "Clear all"
 msgstr "Barchasini tozalash"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Clear fingerprint"
+msgstr ""
+
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "Clear matches"
 msgstr "Mosliklarni tozalash"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Clearing the fingerprint allows the agent to re-register on next connect."
+msgstr ""
 
 #: src/components/containers-table/containers-table.tsx
 msgid "Click on a container to view more information."
@@ -465,10 +496,23 @@ msgstr "Batafsil ma'lumot uchun tizimni bosing."
 msgid "Click to copy"
 msgstr "Nusxalash uchun bosing"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Click to copy fingerprint"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Click to copy token"
+msgstr ""
+
 #: src/components/login/forgot-pass-form.tsx
 #: src/components/login/forgot-pass-form.tsx
 msgid "Command line instructions"
 msgstr "Buyruq qatori ko'rsatmalari"
+
+#. placeholder {0}: unassignedSystems[0].name
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Configure for {0}"
+msgstr ""
 
 #: src/components/routes/settings/notifications.tsx
 msgid "Configure how you receive alert notifications."
@@ -500,14 +544,24 @@ msgid "Container Health"
 msgstr "Konteyner holati"
 
 #: src/components/routes/system.tsx
-msgid "Containers"
-msgstr "Konteynerlar"
+#~ msgid "Containers"
+#~ msgstr "Konteynerlar"
 
 #: src/components/network-monitors-table/network-monitors-table.tsx
 #: src/components/routes/settings/alerts-history-data-table.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Continue"
 msgstr "Davom etish"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Copied"
+msgstr ""
 
 #: src/lib/utils.ts
 msgid "Copied to clipboard"
@@ -529,6 +583,10 @@ msgstr "Docker run nusxalash"
 msgctxt "Environment variables"
 msgid "Copy env"
 msgstr "Muhit o'zgaruvchilarini nusxalash"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Copy fingerprint"
+msgstr ""
 
 #: src/components/alerts/alerts-sheet.tsx
 msgctxt "Copy alerts from another system"
@@ -569,13 +627,18 @@ msgid "Copy to system"
 msgstr "Tizimga nusxalash"
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Copy token"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Copy YAML"
 msgstr "YAML nusxalash"
 
 #: src/components/routes/system.tsx
-msgctxt "Core system metrics"
-msgid "Core"
-msgstr "Asosiy"
+#~ msgctxt "Core system metrics"
+#~ msgid "Core"
+#~ msgstr "Asosiy"
 
 #: src/components/containers-table/containers-table-columns.tsx
 #: src/components/systemd-table/systemd-table-columns.tsx
@@ -621,6 +684,10 @@ msgstr "Yaratish"
 #: src/components/login/auth-form.tsx
 msgid "Create account"
 msgstr "Hisob yaratish"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Create system first"
+msgstr ""
 
 #. Context: date created
 #: src/components/alerts-history-columns.tsx
@@ -690,8 +757,12 @@ msgid "Delete"
 msgstr "O'chirish"
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
-msgid "Delete fingerprint"
-msgstr "Barmoq izini o'chirish"
+#~ msgid "Delete fingerprint"
+#~ msgstr "Barmoq izini o'chirish"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Delete record"
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Description"
@@ -710,7 +781,6 @@ msgstr "Qurilma"
 msgid "Discharging"
 msgstr "Razryadlanmoqda"
 
-#: src/components/routes/system.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Disk"
 msgstr "Disk"
@@ -782,6 +852,14 @@ msgstr "Tahrirlash"
 msgid "Edit {foo}"
 msgstr "{foo} tahrirlash"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Edit credentials"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Edit token & fingerprint"
+msgstr ""
+
 #: src/components/login/auth-form.tsx
 #: src/components/login/forgot-pass-form.tsx
 #: src/components/login/otp-forms.tsx
@@ -811,8 +889,8 @@ msgid "Endpoint URL to ping (required)"
 msgstr "Ping uchun endpoint URL (majburiy)"
 
 #: src/components/login/login.tsx
-msgid "Enter email address to reset password"
-msgstr "Parolni tiklash uchun elektron pochta manzilini kiriting"
+#~ msgid "Enter email address to reset password"
+#~ msgstr "Parolni tiklash uchun elektron pochta manzilini kiriting"
 
 #: src/components/routes/settings/notifications.tsx
 msgid "Enter email address..."
@@ -821,6 +899,10 @@ msgstr "Elektron pochta manzilini kiriting..."
 #: src/components/login/otp-forms.tsx
 msgid "Enter your one-time password."
 msgstr "Bir martalik parolingizni kiriting."
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Environment variables copied"
+msgstr ""
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Ephemeral"
@@ -839,6 +921,12 @@ msgstr "Vaqtinchalik"
 #: src/components/routes/settings/notifications.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/quiet-hours.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Error"
@@ -952,8 +1040,22 @@ msgid "Filter..."
 msgstr "Filtrlash..."
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Fingerprint"
 msgstr "Barmoq izi"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Fingerprint (optional)"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Fingerprint copied to clipboard"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Fingerprint reset"
+msgstr ""
 
 #: src/components/routes/system/smart-table.tsx
 msgid "Firmware"
@@ -991,13 +1093,17 @@ msgstr "To'liq"
 msgid "General"
 msgstr "Umumiy"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Generate new"
+msgstr ""
+
 #: src/components/routes/settings/quiet-hours.tsx
 msgid "Global"
 msgstr "Global"
 
 #: src/components/routes/system.tsx
-msgid "GPU"
-msgstr "GPU"
+#~ msgid "GPU"
+#~ msgstr "GPU"
 
 #: src/components/routes/system/charts/gpu-charts.tsx
 msgid "GPU Engines"
@@ -1115,6 +1221,18 @@ msgstr "Tartib"
 msgid "Layout width"
 msgstr "Tartib kengligi"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Leave empty to allow agent re-registration"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Leave empty to bind on first connection"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Leave empty to let the agent auto-bind its hardware identifier upon first connection."
+msgstr ""
+
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Lifecycle"
 msgstr "Hayot sikli"
@@ -1159,8 +1277,8 @@ msgid "Log Out"
 msgstr "Chiqish"
 
 #: src/components/login/login.tsx
-msgid "Login"
-msgstr "Kirish"
+#~ msgid "Login"
+#~ msgstr "Kirish"
 
 #: src/components/login/auth-form.tsx
 #: src/components/login/forgot-pass-form.tsx
@@ -1193,6 +1311,10 @@ msgstr "Asosiy PID"
 #: src/components/routes/settings/layout.tsx
 msgid "Manage display and notification preferences."
 msgstr "Ko'rsatish va bildirishnoma parametrlarini boshqaring."
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Manage per-system connection tokens and hardware fingerprints."
+msgstr ""
 
 #: src/components/add-system.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
@@ -1260,6 +1382,7 @@ msgstr "Ulash nuqtasi"
 #: src/components/add-system.tsx
 #: src/components/alerts-history-columns.tsx
 #: src/components/containers-table/containers-table-columns.tsx
+#: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/systemd-table/systemd-table-columns.tsx
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Name"
@@ -1271,8 +1394,8 @@ msgid "Net"
 msgstr "Tarmoq"
 
 #: src/components/routes/system.tsx
-msgid "Network"
-msgstr "Tarmoq"
+#~ msgid "Network"
+#~ msgstr "Tarmoq"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
@@ -1309,6 +1432,10 @@ msgstr "Ommaviy interfeyslarning tarmoq trafigi"
 msgid "Network unit"
 msgstr "Tarmoq birligi"
 
+#: src/components/routes/system/cpu-sheet.tsx
+msgid "Nice"
+msgstr ""
+
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
@@ -1318,6 +1445,10 @@ msgstr "Yo'q"
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "No detail data for this pool."
 msgstr "Bu pool uchun batafsil ma’lumot mavjud emas."
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "No matching records found for \"{searchQuery}\""
+msgstr ""
 
 #: src/components/command-palette.tsx
 #: src/components/systemd-table/systemd-table.tsx
@@ -1337,6 +1468,14 @@ msgstr "Natijalar yo'q."
 #: src/components/routes/system/smart-table.tsx
 msgid "No S.M.A.R.T. attributes available for this device."
 msgstr "Ushbu qurilma uchun S.M.A.R.T. atributlari mavjud emas."
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "No system tokens configured"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "No systems available."
+msgstr ""
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
 #: src/components/systems-table/systems-table.tsx
@@ -1397,6 +1536,10 @@ msgstr "Bir martalik parol"
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Open menu"
 msgstr "Menyuni ochish"
+
+#: src/components/network-monitors-table/monitor-dialog.tsx
+msgid "Optional, e.g. 湖南电信"
+msgstr ""
 
 #: src/components/login/auth-form.tsx
 msgid "Or continue with"
@@ -1508,8 +1651,8 @@ msgid "Please check your credentials and try again"
 msgstr "Hisobingizni tekshirib, qayta urinib ko'ring"
 
 #: src/components/login/login.tsx
-msgid "Please create an admin account"
-msgstr "Admin hisob yarating"
+#~ msgid "Please create an admin account"
+#~ msgstr "Admin hisob yarating"
 
 #: src/components/login/auth-form.tsx
 msgid "Please enable pop-ups for this site"
@@ -1523,9 +1666,13 @@ msgstr "Iltimos, qayta kiring"
 msgid "Please see <0>the documentation</0> for instructions."
 msgstr "Ko'rsatmalar uchun <0>hujjatlarni</0> ko'ring."
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Please select a system"
+msgstr ""
+
 #: src/components/login/login.tsx
-msgid "Please sign in to your account"
-msgstr "Hisobingizga kiring"
+#~ msgid "Please sign in to your account"
+#~ msgstr "Hisobingizga kiring"
 
 #: src/components/routes/system/storage-pools-table.tsx
 msgid "Pool Health"
@@ -1616,6 +1763,10 @@ msgstr "O‘qish xatolari"
 msgid "Received"
 msgstr "Qabul qilindi"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Record deleted successfully"
+msgstr ""
+
 #: src/components/containers-table/containers-table.tsx
 #: src/components/containers-table/containers-table.tsx
 #: src/components/routes/system/smart-table.tsx
@@ -1628,8 +1779,8 @@ msgid "Relationships"
 msgstr "Munosabatlar"
 
 #: src/components/login/login.tsx
-msgid "Request a one-time password"
-msgstr "Bir martalik parol so'rash"
+#~ msgid "Request a one-time password"
+#~ msgstr "Bir martalik parol so'rash"
 
 #: src/components/login/otp-forms.tsx
 msgid "Request OTP"
@@ -1642,6 +1793,10 @@ msgstr "Talab qilinadi"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Requires"
 msgstr "Talab qiladi"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Reset fingerprint"
+msgstr ""
 
 #: src/components/login/forgot-pass-form.tsx
 msgid "Reset Password"
@@ -1679,6 +1834,7 @@ msgid "Root"
 msgstr "Ildiz"
 
 #: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Rotate token"
 msgstr "Tokenni yangilash"
 
@@ -1698,6 +1854,11 @@ msgstr "S.M.A.R.T. tafsilotlar"
 msgid "S.M.A.R.T. Self-Test"
 msgstr "S.M.A.R.T. o'z-o'zini test"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Save"
+msgstr ""
+
 #: src/components/add-system.tsx
 #: src/components/network-monitors-table/monitor-dialog.tsx
 msgid "Save {foo}"
@@ -1715,6 +1876,11 @@ msgstr "Sozlamalarni saqlash"
 #: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Saved in the database and does not expire until you disable it."
 msgstr "Ma'lumotlar bazasida saqlanadi va siz o'chirishingizcha muddati tugamaydi."
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Saving..."
+msgstr ""
 
 #: src/components/routes/settings/quiet-hours.tsx
 msgid "Schedule"
@@ -1741,6 +1907,10 @@ msgstr "Tizimlar yoki sozlamalarni qidiring..."
 msgid "Search systems"
 msgstr "Tizimlarni qidirish"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Search systems or tokens..."
+msgstr ""
+
 #: src/components/routes/settings/heartbeat.tsx
 msgid "Seconds between pings (default: 60)"
 msgstr "Pinglar orasidagi soniyalar (standart: 60)"
@@ -1754,6 +1924,7 @@ msgid "Select {foo}"
 msgstr "{foo} tanlash"
 
 #: src/components/network-monitors-table/monitor-dialog.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Select a system"
 msgstr "Tizimni tanlang"
 
@@ -1798,7 +1969,6 @@ msgstr "Seriya raqami"
 msgid "Service Details"
 msgstr "Xizmat tafsilotlari"
 
-#: src/components/routes/system.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 msgid "Services"
 msgstr "Xizmatlar"
@@ -1825,6 +1995,10 @@ msgstr "Sozlamalar"
 msgid "Settings saved"
 msgstr "Sozlamalar saqlandi"
 
+#: src/components/network-monitors-table/monitor-dialog.tsx
+msgid "Shown instead of the target on the dashboard. Leave empty to show the target."
+msgstr ""
+
 #: src/components/login/auth-form.tsx
 msgid "Sign in"
 msgstr "Kirish"
@@ -1832,6 +2006,10 @@ msgstr "Kirish"
 #: src/components/command-palette.tsx
 msgid "SMTP settings"
 msgstr "SMTP sozlamalari"
+
+#: src/components/routes/system/cpu-sheet.tsx
+msgid "SoftIRQ"
+msgstr ""
 
 #: src/components/systems-table/systems-table.tsx
 msgid "Sort By"
@@ -1862,6 +2040,13 @@ msgstr "Holat"
 msgid "Sub State"
 msgstr "Kichik holat"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Success"
+msgstr ""
+
 #: src/components/routes/system/charts/memory-charts.tsx
 msgid "Swap space used by the system"
 msgstr "Tizim tomonidan ishlatiladigan swap maydoni"
@@ -1886,6 +2071,7 @@ msgstr "Mavzuni almashtirish"
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/quiet-hours.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
 #: src/components/routes/system/smart-table.tsx
 #: src/components/systems-table/systems-table-columns.tsx
 #: src/lib/alerts.ts
@@ -1899,6 +2085,18 @@ msgstr "Tizim ventilyatorlari tezligi (RPM)"
 #: src/components/routes/system/charts/load-average-chart.tsx
 msgid "System load averages over time"
 msgstr "Tizim yuklanishi o'rtachalari vaqt bo'yicha"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "System token created successfully"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "System tokens & fingerprints"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "System tokens authenticate individual agent connections. Configure a token for an existing system, or agents can auto-register using the universal token above."
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Systemd Services"
@@ -1998,8 +2196,25 @@ msgstr "Kimga (elektron pochta)"
 
 #: src/components/add-system.tsx
 #: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
 msgid "Token"
 msgstr "Token"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Token cannot be empty"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Token copied to clipboard"
+msgstr ""
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Token rotated successfully"
+msgstr ""
 
 #: src/components/command-palette.tsx
 #: src/components/routes/settings/layout.tsx
@@ -2117,9 +2332,17 @@ msgstr "Biron-bir disk ishlatilishi chegaradan oshganda ishga tushadi"
 msgid "Type"
 msgstr "Tur"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Unconfigured"
+msgstr ""
+
 #: src/lib/alerts.ts
 msgid "Unhealthy"
 msgstr "Nosog'lom"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Unique token used by the agent to authenticate with the hub."
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Unit file"
@@ -2141,6 +2364,11 @@ msgstr "Universal token"
 msgid "Unknown"
 msgstr "Noma'lum"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Unknown system"
+msgstr ""
+
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Unlimited"
@@ -2160,6 +2388,10 @@ msgstr "Ishlayapti ({upSystemsLength})"
 msgid "Update"
 msgstr "Yangilash"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Update credentials for system: {systemName}"
+msgstr ""
+
 #: src/components/containers-table/containers-table-columns.tsx
 #: src/components/network-monitors-table/network-monitors-columns.tsx
 #: src/components/routes/system/smart-table.tsx
@@ -2171,6 +2403,10 @@ msgstr "Yangilandi"
 #: src/components/systemd-table/systemd-table.tsx
 msgid "Updated every 10 minutes."
 msgstr "Har 10 daqiqada yangilanadi."
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Updated successfully"
+msgstr ""
 
 #: src/components/routes/system/network-sheet.tsx
 msgid "Upload"
@@ -2239,6 +2475,10 @@ msgstr "Ko'rinadigan maydonlar"
 msgid "Waiting for enough records to display"
 msgstr "Ko'rsatish uchun yetarli yozuvlar kutilmoqda"
 
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "Waiting for initial connection"
+msgstr ""
+
 #: src/components/routes/settings/general.tsx
 msgid "Want to help improve our translations? Check <0>Crowdin</0> for details."
 msgstr "Tarjimalarimizni yaxshilashga yordam bermoqchimisiz? Batafsil ma'lumot uchun <0>Crowdin</0> ni tekshiring."
@@ -2295,6 +2535,10 @@ msgstr "YAML konfiguratsiya"
 #: src/components/routes/settings/config-yaml.tsx
 msgid "YAML Configuration"
 msgstr "YAML konfiguratsiyasi"
+
+#: src/components/routes/settings/tokens-fingerprints.tsx
+msgid "YAML configuration copied"
+msgstr ""
 
 #: src/components/systemd-table/systemd-table.tsx
 #: src/components/systemd-table/systemd-table.tsx

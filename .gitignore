@@ -22,3 +22,23 @@ agent/lhm/bin
 dockerfile_agent_dev
 .cr-release-packages
 .tmp
+
+# ==============================================================================
+# AI Tooling & Local Cognition (纯本地辅助，严禁提交远端)
+# ==============================================================================
+.mcp.json
+.mcp.json.backup.*
+AGENTS.md.backup.*
+
+# 本地 Agent 垫片与私有上下文覆盖
+AGENT.md
+agent.md
+*.local.md
+CLAUDE.local.md
+AGENTS.local.md
+
+# Claude 本地临时运行态与工作便签
+_scratch/
+.claude/
+**/.claude/
+_local/

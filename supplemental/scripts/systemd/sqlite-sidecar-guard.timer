@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic self-heal for SQLite WAL/SHM sidecar files
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=30s
+Unit=sqlite-sidecar-guard.service
+
+[Install]
+WantedBy=timers.target

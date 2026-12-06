@@ -73,15 +73,19 @@ async function fetchMonitorStats(
 	return mergeMonitorStats(rawRecords)
 }
 
+// `name` must stay in this projection: the dashboard card and the monitor table
+// read the display label from it, and a missing field silently renders as "".
 const NETWORK_MONITOR_FIELDS =
-	"id,system,target,protocol,port,interval,res,resMin1h,resMax1h,resAvg1h,loss1h,enabled,updated"
+	"id,system,name,target,protocol,port,interval,res,resMin1h,resMax1h,resAvg1h,loss1h,enabled,updated"
 
 interface UseNetworkMonitorsProps {
 	systemId?: string
+	/** Set false to skip the fetch and realtime subscription (e.g. when no card shows monitors). */
+	enabled?: boolean
 }
 
 export function useNetworkMonitors(props: UseNetworkMonitorsProps) {
-	const { systemId } = props
+	const { systemId, enabled = true } = props
 
 	const [monitors, setMonitors] = useState<NetworkMonitorRecord[]>([])
 	const [isLoading, setIsLoading] = useState(true)
@@ -90,6 +94,10 @@ export function useNetworkMonitors(props: UseNetworkMonitorsProps) {
 
 	// initial load
 	useEffect(() => {
+		if (!enabled) {
+			setIsLoading(false)
+			return
+		}
 		let cancelled = false
 		setIsLoading(true)
 		setMonitors([])
@@ -101,10 +109,11 @@ export function useNetworkMonitors(props: UseNetworkMonitorsProps) {
 		return () => {
 			cancelled = true
 		}
-	}, [systemId])
+	}, [systemId, enabled])
 
 	// subscribe to updates
 	useEffect(() => {
+		if (!enabled) return
 		let unsubscribe: (() => void) | undefined
 
 		function flushPendingMonitorEvents() {
@@ -149,7 +158,7 @@ export function useNetworkMonitors(props: UseNetworkMonitorsProps) {
 			pendingMonitorEvents.current.clear()
 			unsubscribe?.()
 		}
-	}, [systemId])
+	}, [systemId, enabled])
 
 	return { monitors, isLoading }
 }
