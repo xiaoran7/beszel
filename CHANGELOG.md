@@ -4,6 +4,8 @@ All notable changes to this fork are documented here. Upstream release history i
 
 ## [Unreleased]
 
+- Pin GitHub Actions to full commit SHAs and keep version hints for dependency updates.
+
 ## [0.21.5] - 2026-12-06
 
 ### Features & UI Enhancements
